@@ -22,6 +22,7 @@ description: アプリごとの開発リポジトリ（001-second-moment-of-area
 | 007 | 007-sake-synergy-pairing | `sake-synergy-pairing.html` | `sake-synergy-pairing.html` |
 | 008 | 008-lift-canvas | `index.html`（組み立ては `liftcanvas-src/build/build.sh`） | `lift-canvas.html`（PWA） |
 | 009 | 009-tsumikomi | `index.html` | `tsumikomi.html`（PWA） |
+| 012 | 012-mobile-ui-kit | `mobile-ui-kit.html`（見本） | `mobile-ui-kit.html` |
 
 新しいアプリを公開したら、この表に1行足す。以下、`DEV=../<開発リポジトリ>`、`SRC=$DEV/<本体ファイル>` とする（unique-tool と開発リポジトリは同じ階層に clone する）
 
