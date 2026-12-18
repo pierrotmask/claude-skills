@@ -28,7 +28,7 @@ description: アプリごとの開発リポジトリ（001-second-moment-of-area
 
 ## いつ公開するか
 - unique-tool は公開リポジトリなので、公開しても GitHub の枠を使わない。**これまでどおりすぐ公開してよい**
-- 開発リポジトリが非公開で、`main` への push で動く workflow（test など）や deploy がある場合（例：009）は、その部分だけ `batch-release` に従って貯める。unique-tool への公開はすぐでよい
+- 開発リポジトリが非公開で、`main` への push で動く workflow（test など）や deploy がある場合（例：009 の Cloudflare への deploy）は、その部分だけ `batch-release` に従って貯める。unique-tool への公開はすぐでよい
 
 ## 手順
 1. **公開前にチェックを済ませる**（`full-check` スキル）。構文の確認だけ・簡易チェック・総チェックのどれにするかは、そのスキルの「0. どれにするかを決める」に従う。失敗が残っていたら公開しない
