@@ -15,7 +15,8 @@ Claude Code 用の共通スキル置き場です。ここが**スキルの原本
 | publish-unique-tool | unique-tool へ noindex 付きで更新・公開する |
 | pwa-single-file | 1ファイルWebアプリの PWA 化 |
 | safe-data-change | 利用者の保存データを壊さない変更のルール |
-| session-handoff | 長くなったセッションを新しいセッションに引き継ぐ準備（保存・HANDOFF 更新・貼るだけの依頼文） |
+| session-handoff | 長くなったセッションを新しいセッションに引き継ぐ準備（スキルの読み込み確認・保存・HANDOFF 更新・貼るだけの依頼文） |
+| batch-release | 変更は作業ブランチに毎回 push し、配信（main への取り込み・公開）は貯めてまとめて行う。未配信の変更は通し番号で HANDOFF に残す |
 | visual-ux-principles | スマホ・PC両対応の操作性、数値の見やすさ、自然な日本語UIの原則 |
 | new-app | 000-app-lab で固めた構想から、次の番号（010〜）の非公開の開発リポジトリを作って移す |
 | app-evaluator | 自作アプリを3つのサブエージェントで評価（品質・使いやすさ・類似サービス調査）し、採点と改善フィードバックを返す |

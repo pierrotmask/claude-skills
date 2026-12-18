@@ -24,9 +24,9 @@ description: 000-app-lab で構想が固まった新しいアプリに、次の�
    作ったら `add_repo`（access: push）でセッションに加え、`/home/user/<NNN>-<名前>` で `git init -b main`
 4. **雛形を入れる**
    - `README.md`：`# <アプリ名>（<NNN>-<名前>）`、ひとこと、「開発用（非公開）。公開版は pierrotmask/unique-tool の `<名前>.html`」、主な機能（企画メモの「最初の版」）
-   - `CLAUDE.md`（短く保つ）：返事は日本語・平易に／個人情報や利用者の実際の記録は入れない／コミット・PRにモデル名を書かない／本体は `<名前>.html` の1ファイル（開発版と公開版の名前をそろえる）／作業ブランチに push したら `main` にも PR で取り込む／公開は `publish-unique-tool`、チェックは `full-check`、保存データを変えるときは `safe-data-change`／詳しくは `HANDOFF.md` と `docs/IDEA.md`
+   - `CLAUDE.md`（短く保つ）：返事は日本語・平易に／個人情報や利用者の実際の記録は入れない／コミット・PRにモデル名を書かない／本体は `<名前>.html` の1ファイル（開発版と公開版の名前をそろえる）／作業ブランチには変更のたびに push する。`main` への取り込みと公開（＝配信）は貯めてまとめて行う（`batch-release`。配信になる操作と「配信の頻度」をここに書く）／公開は `publish-unique-tool`、チェックは `full-check`、保存データを変えるときは `safe-data-change`／詳しくは `HANDOFF.md` と `docs/IDEA.md`
    - `docs/IDEA.md`：000-app-lab の企画メモをそのまま移す
-   - `HANDOFF.md`：`session-handoff` スキルの節立て（0. 新しいセッションの始め方〜8. 維持すべき制約）。0 節の依頼文は「pierrotmask/<NNN>-<名前> の HANDOFF.md を読んでから、<アプリ名> の作業を続けて。最新の作業はブランチ main にある。公開先は pierrotmask/unique-tool。」
+   - `HANDOFF.md`：`session-handoff` スキルの節立て（0. 新しいセッションの始め方〜8. 維持すべき制約）。0 節の依頼文は「pierrotmask/<NNN>-<名前> の HANDOFF.md を読んでから、<アプリ名> の作業を続けて。最新の作業はブランチ main にある。公開先は pierrotmask/unique-tool。」（未配信の変更が貯まったら作業ブランチ名に書き換える）。「0.5 未配信の変更」の表（番号・変更・重さ・実機で見ること）も入れておく
 5. **送る**：コミット（`commit-message`）して `main` に push。`gh api repos/pierrotmask/<NNN>-<名前>/commits/main` が手元と同じか確かめる
 6. **000-app-lab を片づける**：`ideas/<仮名>.md` を消し、一覧の行の状態を「→ <NNN>-<名前> へ移した」に変え、`README.md` の開発コード台帳に1行足す。作業ブランチに push して `main` に PR で取り込む
 7. **報告**：リポジトリ名と開発コード、次のセッションに貼る依頼文（コードブロック）、「新しいセッションではこのリポジトリを選ぶ」こと
