@@ -19,7 +19,7 @@ GitHub の Actions の分（無料の枠はアカウント全体で月 2000 分�
 | unique-tool への公開（公開リポジトリ）で、開発リポジトリに自動で動く workflow が無い（001〜008 など） | 使わない | **すぐ出す**（`publish-unique-tool`。開発リポジトリの `main` への取り込みも同時でよい） |
 | Expo のアプリの `main` への取り込み（Workflows が更新・ビルドを始める。010・011） | 多い（1 回 5〜7 分、土台の作り直しは 60〜160 分） | **貯める** |
 | 非公開の開発リポジトリの workflow で動くもの（`main` への push で動く test、手で動かす deploy など） | 少し（1 回ごとに最低 1 分） | **貯める** |
-| 両方ある（例：009 つみこみ＝unique-tool への公開と、非公開リポジトリの test・Cloudflare への deploy） | 道ごとに違う | unique-tool への公開は**すぐ**。開発リポジトリの `main` への取り込みと deploy は**貯める** |
+| 両方ある（例：009 つみこみ＝unique-tool への公開と、Cloudflare への deploy。test は 2026-12-18 から手動だけ） | 道ごとに違う | unique-tool への公開と開発リポジトリの `main` への取り込みは**すぐ**。deploy は**貯める** |
 
 - 迷ったら：開発リポジトリが非公開で `.github/workflows/` に `push`・`pull_request`・`schedule` で動くものがあるか、配信に workflow を使うかを見る。あれば「使う」
 - アプリの `CLAUDE.md` に、配信の道と「すぐ／貯める」を書いておく。書いていなければ上の表で決め、`CLAUDE.md` に書き足す
