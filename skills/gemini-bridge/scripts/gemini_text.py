@@ -19,7 +19,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-BASE = "https://generativelanguage.googleapis.com/v1beta"
+# OpenAI 互換の窓口。キーを Authorization: Bearer で送れるので、環境の登録画面で保存できる
+BASE = "https://generativelanguage.googleapis.com/v1beta/openai"
 MAX_CHARS = 30000      # 1回に送る文字数の上限
 MAX_OUTPUT = 8192      # 返答の上限(トークン)
 MAX_CALLS = 20         # 1日(UTC)・このコンテナでの呼び出し上限
@@ -27,7 +28,7 @@ MAX_MODELS = 3         # 1回の依頼で試すモデルの数
 COUNTER = Path.home() / ".cache" / "gemini-bridge" / "calls.json"
 
 # 例: gemini-3.5-flash-lite。pro・画像・音声・preview などは一致しない
-MODEL_RE = re.compile(r"^models/gemini-(\d+(?:\.\d+)?)-flash(-lite)?$")
+MODEL_RE = re.compile(r"^(?:models/)?gemini-(\d+(?:\.\d+)?)-flash(-lite)?$")
 
 BLOCK = {
     "秘密鍵": r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
@@ -76,7 +77,7 @@ def request(path, body=None):
     req = urllib.request.Request(
         BASE + path,
         data=None if body is None else json.dumps(body).encode(),
-        headers={"x-goog-api-key": key, "Content-Type": "application/json"},
+        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
     )
     with urllib.request.urlopen(req, timeout=90) as res:
         return json.load(res)
@@ -84,8 +85,11 @@ def request(path, body=None):
 
 def error_detail(e):
     try:
-        return json.loads(e.read())["error"]["message"][:300]
-    except (ValueError, KeyError, TypeError, OSError):
+        data = json.loads(e.read())
+        if isinstance(data, list):  # この窓口はエラーを配列で返すことがある
+            data = data[0]
+        return data["error"]["message"][:300]
+    except (ValueError, KeyError, IndexError, TypeError, OSError):
         return ""
 
 
@@ -98,15 +102,15 @@ def raise_http(e):
 
 def list_models(quality):
     try:
-        models = request("/models?pageSize=1000").get("models", [])
+        models = request("/models").get("data", [])
     except urllib.error.HTTPError as e:
         raise_http(e)
     found = []
     for m in models:
-        hit = MODEL_RE.match(m.get("name", ""))
-        if hit and "generateContent" in m.get("supportedGenerationMethods", []):
+        hit = MODEL_RE.match(m.get("id", ""))
+        if hit:
             version = tuple(int(x) for x in hit[1].split("."))
-            found.append((bool(hit[2]) != quality, version, m["name"]))
+            found.append((bool(hit[2]) != quality, version, m["id"].removeprefix("models/")))
     if not found:
         raise Stop(5, "使える flash / flash-lite のモデルが見つかりません。")
     return [name for _, _, name in sorted(found, reverse=True)]
@@ -114,29 +118,28 @@ def list_models(quality):
 
 def ask(text, quality):
     body = {
-        "contents": [{"role": "user", "parts": [{"text": text}]}],
-        "generationConfig": {"maxOutputTokens": MAX_OUTPUT},
+        "messages": [{"role": "user", "content": text}],
+        "max_tokens": MAX_OUTPUT,
     }
     limited = False
     for name in list_models(quality)[:MAX_MODELS]:
         count_call()
         try:
-            res = request(f"/{name}:generateContent", body)
+            res = request("/chat/completions", {**body, "model": name})
         except urllib.error.HTTPError as e:
             if e.code in (404, 429, 500, 503):  # 同じモデルは叩き直さず、次のモデルへ
                 limited = limited or e.code == 429
                 print(f"{name}: HTTP {e.code}", file=sys.stderr)
                 continue
             raise_http(e)
-        cand = (res.get("candidates") or [{}])[0]
-        parts = cand.get("content", {}).get("parts", [])
-        out = "".join(p.get("text", "") for p in parts if not p.get("thought"))
-        reason = cand.get("finishReason") or res.get("promptFeedback", {}).get("blockReason")
+        choice = (res.get("choices") or [{}])[0]
+        out = (choice.get("message") or {}).get("content") or ""
+        reason = choice.get("finish_reason")
         if not out:
             raise Stop(5, f"返答が空でした(理由: {reason})。")
-        tokens = res.get("usageMetadata", {}).get("totalTokenCount", "?")
+        tokens = (res.get("usage") or {}).get("total_tokens", "?")
         print(f"[{name} / {tokens} トークン]", file=sys.stderr)
-        if reason != "STOP":
+        if reason != "stop":
             print(f"注意: 返答が途中で終わっています(理由: {reason})", file=sys.stderr)
         return out
     if limited:

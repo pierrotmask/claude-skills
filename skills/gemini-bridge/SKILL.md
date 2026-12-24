@@ -57,7 +57,7 @@ description: Gemini と連携するとき、無料枠の Gemini API（短い文�
 
 ### 初回の準備
 1. 利用者に Google AI Studio（https://aistudio.google.com/ ）で、請求先を設定していないプロジェクトの API キーを作ってもらう
-2. `request_credential` があれば登録画面を出す：host `generativelanguage.googleapis.com`、header_name `x-goog-api-key`、prefix なし。キーは**今の環境**に保存され、別の環境では登録し直す。無ければ環境変数 `GEMINI_API_KEY` を使う
+2. `request_credential` があれば登録画面を出す：host `generativelanguage.googleapis.com`、suggested_type `bearer`（header_name は付けない。`x-goog-api-key` は画面が受け付けない）。キーは**今の環境**に保存され、別の環境では登録し直す。無ければ環境変数 `GEMINI_API_KEY` を使う
 3. **キーをチャットに貼らせない。ファイルやリポジトリに書かない**
 4. `gemini_text.py --check` でモデル名が出れば完了（文章の生成はしない）
 
