@@ -3,6 +3,10 @@ rm -rf /tmp/claude-skills-src
 if git clone --depth 1 https://github.com/pierrotmask/claude-skills /tmp/claude-skills-src; then
   mkdir -p ~/.claude
   cp /tmp/claude-skills-src/setup/user-claude.md ~/.claude/CLAUDE.md || true
+  # 個人のアドレスが付いたコミットを、公開リポジトリに送る前に止める
+  mkdir -p /etc/claude-git-hooks
+  install -m 755 /tmp/claude-skills-src/setup/pre-push /etc/claude-git-hooks/pre-push &&
+    git config --system core.hooksPath /etc/claude-git-hooks || true
 fi
 claude plugin install frontend-design@anthropic-plugin-directory --scope user || true
 

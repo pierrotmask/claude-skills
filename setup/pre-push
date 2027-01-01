@@ -1,0 +1,38 @@
+#!/bin/sh
+# 個人のアドレスが付いたコミットを、公開リポジトリに送る前に止める。
+# 環境「アプリ開発」が /etc/claude-git-hooks/ に入れる。アドレスそのものは、ここに書かない。
+# 出てよい作者のアドレス（privacy_check.py と同じにする）
+OK='^(noreply@(anthropic|github)\.com|[^@[:space:]]+@users\.noreply\.github\.com)$'
+
+input=$(cat)
+repo=$(basename "$2" .git)
+case "$repo" in
+  claude-skills) scope=all ;;        # 履歴を全部見る（置き換え前の古い写しを止めるため）
+  unique-tool) scope=new ;;          # 置き換えが済んだら all にする
+  *) scope=warn ;;                   # 非公開。止めずに知らせる
+esac
+
+bad=$(printf '%s\n' "$input" | while read -r _ sha _ _; do
+  case "$sha" in ''|*[!0]*) ;; *) continue ;; esac   # 枝を消すだけのとき
+  [ -n "$sha" ] || continue
+  if [ "$scope" = all ]; then set -- "$sha"; else set -- "$sha" --not --remotes; fi
+  git log --format='%h %ae%n%h %ce' "$@" || echo 'ERROR 調べられない'
+done | sort -u | while read -r h mail; do
+  printf '%s\n' "$mail" | grep -qiE "$OK" || echo "$h"
+done | sort -u)
+
+if [ -n "$bad" ]; then
+  n=$(printf '%s\n' "$bad" | wc -l)
+  echo "【個人情報】作者が noreply でないコミットが $n 件あります：$(printf '%s\n' "$bad" | head -5 | tr '\n' ' ')" >&2
+  if [ "$scope" != warn ]; then
+    echo "公開リポジトリなので、送るのを止めました。--no-verify で飛ばさないこと。" >&2
+    echo "直し方：写しを取り直し、自分の変更だけを、作者を変えずにコミットし直す。" >&2
+    exit 1
+  fi
+fi
+
+# リポジトリ自身の pre-push があれば、続けて動かす
+own="$(git rev-parse --git-common-dir)/hooks/pre-push"
+if [ -x "$own" ] && [ "$own" != "$0" ]; then
+  printf '%s\n' "$input" | "$own" "$@"
+fi
