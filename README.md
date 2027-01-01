@@ -23,7 +23,7 @@ Claude Code 用の共通スキル置き場です。ここが**スキルの原本
 | app-evaluator | 自作アプリを3つのサブエージェントで評価（品質・使いやすさ・類似サービス調査）し、採点と改善フィードバックを返す |
 | parallel-review | 担当を分けたサブエージェントで同時に点検し（保存データ・操作・使いやすさ・公開の準備・案・計算）、メインが確かめて直すまでの手順 |
 | usage-saver | 品質を変えずに Claude の使用量の枠を節約する。Opus・Sonnet・Haiku の使い分け、進行役の分け方、スレッドの中でのサブエージェントの使い方、同じ形の作業を軽いモデルに量産させる師弟システム、スレッド同士の渡し方（短い項目の作業票）・知らせ方。プロジェクトのチャットに貼る文つき |
-| hq-feedback | 使うほど低コスト・高性能に育てる。全プロジェクトの作業の費用・手戻り・失敗を 1 か所に記録し、HQ が週 1 回の点検・月 1 回の調査・要るときのベンチマーク（[`bench/`](bench/README.md)）で共通スキルを直す。GitHub と Expo の枠の残りも週 1 回数える（`quota.py`） |
+| hq-feedback | 使うほど低コスト・高性能に育てる。全プロジェクトの作業の費用・手戻り・失敗を 1 か所に記録し、HQ が週 1 回の点検・月 1 回の調査・要るときのベンチマーク（[`bench/`](bench/README.md)）で共通スキルを直す。GitHub と Expo の枠の残りを数え（`quota.py`）、公開リポジトリに個人情報が出ていないかを調べる（`privacy_check.py`）のも週 1 回 |
 | playbook | 前に通した手順（手順書）の目次と、手順書にする基準・書く場所・書き方（弟子に渡す手順書も）。Expo の配信、画面の撮影（`shoot.cjs`）、Gemini の絵の切り出し（`cut-sheet.py`）、パソコンのエミュレーターでの確認（`emulator-tools/`）。ストアに出す手順は非公開の app-release-playbook を指す |
 | gemini-bridge | Gemini との連携。短い文章は無料枠の API、画像・動画・大量の資料は Google ドライブ経由（AI Plus の枠）と、自動で選んで実行する |
 | idea-lab（試作版） | アイデア実験室。違う材料を渡した3つのサブエージェントの案を1つに絞り、成功・やめる条件を先に決めて見本を作り、結果で答え合わせをする。対象アプリのリポジトリの新しいセッションで使い、本体は変えない |
@@ -70,6 +70,7 @@ Claude Code 用の共通スキル置き場です。ここが**スキルの原本
 |---|---|
 | frontend-design プラグイン | 画面のデザイン。共通スキルは上のプラグイン `dev-skills` で届く |
 | 共通の指示（[`setup/user-claude.md`](setup/user-claude.md) を `~/.claude/CLAUDE.md` に入れる） | どのプロジェクトのスレッドも、作業の前に `usage-saver` を読む。全スレッドが毎回読むので、短く保つ |
+| 送る前の点検（[`setup/pre-push`](setup/pre-push) を `/etc/claude-git-hooks/` に入れる） | 作者が noreply でないコミットを、公開リポジトリに送る前に止める。非公開では知らせるだけ。外すときは `git config --system --unset core.hooksPath` |
 | 日本語の字（Noto Sans CJK JP）・Roboto | スマホと同じ系統の字で画面の写真を撮る。無いと、漢字が中国語の字形になる |
 | `cwebp`・`rsvg-convert`・`pngquant`・`optipng`・`gifsicle`・`svgo`・`exiftool` | 画像を作る・軽くする・写真の余計な情報を消す |
 | `sox`、Python の soundfile・ai-edge-litert | 音の加工と点検 |
