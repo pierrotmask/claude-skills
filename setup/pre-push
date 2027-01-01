@@ -7,8 +7,7 @@ OK='^(noreply@(anthropic|github)\.com|[^@[:space:]]+@users\.noreply\.github\.com
 input=$(cat)
 repo=$(basename "$2" .git)
 case "$repo" in
-  claude-skills) scope=all ;;        # 履歴を全部見る（置き換え前の古い写しを止めるため）
-  unique-tool) scope=new ;;          # 置き換えが済んだら all にする
+  claude-skills|unique-tool) scope=all ;;  # 公開。履歴を全部見る（置き換え前の古い写しを止めるため）
   *) scope=warn ;;                   # 非公開。止めずに知らせる
 esac
 
