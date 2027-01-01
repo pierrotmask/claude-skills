@@ -1,0 +1,8 @@
+{
+  "name": "pierrotmask-skills",
+  "owner": { "name": "pierrotmask" },
+  "metadata": { "description": "アプリ開発の共通スキル" },
+  "plugins": [
+    { "name": "dev-skills", "source": "./", "description": "アプリ開発の共通スキル" }
+  ]
+}
