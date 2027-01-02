@@ -2,7 +2,8 @@
 使い方：python3 cut-sheet.py <画像> <出力フォルダ> <名前,名前,…> [--grid 横x縦] [--size 192 か 幅x高さ]
         [--transparent | --fill] [--format webp|png] [--check <一覧画像の場所>]
 名前は左上から右へ、上の段から順に。使わないますは - と書く。--grid を省けるのは 9・4・1 個のとき。
---transparent：無地の背景を透明にする（背景は、絵に使っていない鮮やかな緑 #00FF00 かマゼンタ #FF00FF で作っておく）。
+元の画像の背景が本当に透明なら、自動で見分けて、透明のまま切り出す（--transparent は要らない）。
+--transparent：透明でない画像の、無地の背景を透明にする（背景は、絵に使っていない鮮やかな緑 #00FF00 かマゼンタ #FF00FF で作っておく）。
 --fill：ますいっぱいの絵（背景・場面）。仕切りを除き、ほしい縦横比に中央で切る。"""
 import argparse
 import os
@@ -77,6 +78,27 @@ def remove_background(rgb, bg):
     return np.dstack([color, t * 255]).round().clip(0, 255).astype(np.uint8)
 
 
+def cut_clear(cell, size):
+    """背景が透明な画像（RGBA）から絵を囲み、透明のまま中央に置く。影やガラスの半透明も残す。"""
+    box = bbox(cell[..., 3] > 8)
+    if box is None:
+        return None, False, False
+    h, w = cell.shape[:2]
+    touches = box[0] <= 1 or box[1] <= 1 or box[2] >= w - 1 or box[3] >= h - 1
+    canvas, at, small = frame(box, size)
+    pic = Image.new('RGBA', canvas, (0, 0, 0, 0))
+    pic.paste(Image.fromarray(cell).crop(box), at)
+    return resize(pic, size), touches, small
+
+
+def frame(box, size):
+    """余白を足した台の大きさ、絵を置く位置、元が足りないか。"""
+    bw, bh = box[2] - box[0], box[3] - box[1]
+    k = max(bw * (1 + PAD * 2) / size[0], bh * (1 + PAD * 2) / size[1])   # 出力 1px が元の何 px か
+    canvas = (max(bw, round(size[0] * k)), max(bh, round(size[1] * k)))
+    return canvas, ((canvas[0] - bw) // 2, (canvas[1] - bh) // 2), k < 1
+
+
 def resize(im, size):
     """透明のふちに黒がにじまないように縮める。"""
     return im.convert('RGBa').resize(size, Image.LANCZOS).convert('RGBA') if im.mode == 'RGBA' else im.resize(size, Image.LANCZOS)
@@ -90,10 +112,7 @@ def cut_item(cell, bg, size, transparent):
         return None, False, False
     h, w = dist.shape
     touches = box[0] <= 1 or box[1] <= 1 or box[2] >= w - 1 or box[3] >= h - 1
-    bw, bh = box[2] - box[0], box[3] - box[1]
-    k = max(bw * (1 + PAD * 2) / size[0], bh * (1 + PAD * 2) / size[1])   # 出力 1px が元の何 px か
-    canvas = (max(bw, round(size[0] * k)), max(bh, round(size[1] * k)))
-    at = ((canvas[0] - bw) // 2, (canvas[1] - bh) // 2)
+    canvas, at, small = frame(box, size)
     if transparent:
         pic = Image.new('RGBA', canvas, (0, 0, 0, 0))
         rgba = remove_background(cell, bg)
@@ -104,7 +123,7 @@ def cut_item(cell, bg, size, transparent):
         flat = (bg + (cell - bg) * t).round().clip(0, 255).astype(np.uint8)
         pic = Image.new('RGB', canvas, tuple(int(v) for v in bg))
         pic.paste(Image.fromarray(flat).crop(box), at)
-    return resize(pic, size), touches, k < 1
+    return resize(pic, size), touches, small
 
 
 def cut_fill(cell, bg, size, alone):
@@ -163,19 +182,24 @@ def main():
     im.paste(src, mask=src.getchannel('A'))
     rgb = np.asarray(im).astype(float)
     bg = background(rgb)
-    print(f'元の画像 {im.width}x{im.height}・背景の色 #' + ''.join(f'{int(v):02x}' for v in bg))
-    ink = np.abs(rgb - bg).max(2) > NEAR
+    rgba = np.asarray(src)
+    clear = not a.fill and (rgba[..., 3] < 8).mean() > 0.05
+    print(f'元の画像 {im.width}x{im.height}・' + ('背景は本当に透明' if clear else '背景は透明でない。色 #' + ''.join(f'{int(v):02x}' for v in bg)))
+    edge = np.concatenate([rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]])
+    if not clear and not a.fill and (np.abs(edge - bg).max(1) <= NEAR).mean() < 0.8:
+        sys.exit('NG 背景が無地でない（透明のつもりの市松模様や、ぼかしが描き込まれている）。作り直してもらう')
+    ink = rgba[..., 3] > 8 if clear else np.abs(rgb - bg).max(2) > NEAR
     xs, ys = find_cuts(ink.mean(0), cols), find_cuts(ink.mean(1), rows)
     done, bad = [], 0
     for i, name in enumerate(names):
         r, c = divmod(i, cols)
         cell = rgb[ys[r]:ys[r + 1], xs[c]:xs[c + 1]]
         if name == '-':
-            if bbox(np.abs(cell - bg).max(2) > NEAR):
+            if bbox(ink[ys[r]:ys[r + 1], xs[c]:xs[c + 1]]):
                 print(f'NG {i + 1} 番目：使わないますに絵がある（並びのずれか、よけいな絵）')
                 bad += 1
             continue
-        pic, touches, small = cut_fill(cell, bg, size, cols * rows == 1) if a.fill else cut_item(cell, bg, size, a.transparent)
+        pic, touches, small = cut_clear(rgba[ys[r]:ys[r + 1], xs[c]:xs[c + 1]], size) if clear else cut_fill(cell, bg, size, cols * rows == 1) if a.fill else cut_item(cell, bg, size, a.transparent)
         if pic is None:
             print(f'NG {name}：ます目に絵が無い')
             bad += 1
@@ -198,7 +222,7 @@ def main():
         draw = ImageDraw.Draw(sheet)
         for i, (name, pic) in enumerate(done):
             x, y = i % n * w + 8, i // n * h + 4
-            if a.transparent:   # 左半分は白、右半分は黒の上に置き、ふちの残りを見つけやすくする
+            if pic.mode == 'RGBA':   # 左半分は白、右半分は黒の上に置き、ふちの残りを見つけやすくする
                 draw.rectangle((x, y, x + size[0] // 2, y + size[1]), fill=(255, 255, 255))
                 draw.rectangle((x + size[0] // 2, y, x + size[0], y + size[1]), fill=(24, 24, 24))
             sheet.paste(pic, (x, y), pic if pic.mode == 'RGBA' else None)
