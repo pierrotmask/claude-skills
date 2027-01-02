@@ -82,21 +82,21 @@ def cut_clear(cell, size):
     """背景が透明な画像（RGBA）から絵を囲み、透明のまま中央に置く。影やガラスの半透明も残す。"""
     box = bbox(cell[..., 3] > 8)
     if box is None:
-        return None, False, False
+        return None, False, 0
     h, w = cell.shape[:2]
     touches = box[0] <= 1 or box[1] <= 1 or box[2] >= w - 1 or box[3] >= h - 1
-    canvas, at, small = frame(box, size)
+    canvas, at, grow = frame(box, size)
     pic = Image.new('RGBA', canvas, (0, 0, 0, 0))
     pic.paste(Image.fromarray(cell).crop(box), at)
-    return resize(pic, size), touches, small
+    return resize(pic, size), touches, grow
 
 
 def frame(box, size):
-    """余白を足した台の大きさ、絵を置く位置、元が足りないか。"""
+    """余白を足した台の大きさ、絵を置く位置、何倍に引き伸ばすか。"""
     bw, bh = box[2] - box[0], box[3] - box[1]
     k = max(bw * (1 + PAD * 2) / size[0], bh * (1 + PAD * 2) / size[1])   # 出力 1px が元の何 px か
     canvas = (max(bw, round(size[0] * k)), max(bh, round(size[1] * k)))
-    return canvas, ((canvas[0] - bw) // 2, (canvas[1] - bh) // 2), k < 1
+    return canvas, ((canvas[0] - bw) // 2, (canvas[1] - bh) // 2), 1 / k
 
 
 def resize(im, size):
@@ -105,14 +105,14 @@ def resize(im, size):
 
 
 def cut_item(cell, bg, size, transparent):
-    """背景から離れた所だけを囲み、中央に置く。戻り値：絵、端に届いたか、元が足りないか。"""
+    """背景から離れた所だけを囲み、中央に置く。戻り値：絵、端に届いたか、何倍に引き伸ばしたか。"""
     dist = np.abs(cell - bg).max(2)
     box = bbox(dist > NEAR)
     if box is None:
-        return None, False, False
+        return None, False, 0
     h, w = dist.shape
     touches = box[0] <= 1 or box[1] <= 1 or box[2] >= w - 1 or box[3] >= h - 1
-    canvas, at, small = frame(box, size)
+    canvas, at, grow = frame(box, size)
     if transparent:
         pic = Image.new('RGBA', canvas, (0, 0, 0, 0))
         rgba = remove_background(cell, bg)
@@ -123,20 +123,20 @@ def cut_item(cell, bg, size, transparent):
         flat = (bg + (cell - bg) * t).round().clip(0, 255).astype(np.uint8)
         pic = Image.new('RGB', canvas, tuple(int(v) for v in bg))
         pic.paste(Image.fromarray(flat).crop(box), at)
-    return resize(pic, size), touches, small
+    return resize(pic, size), touches, grow
 
 
 def cut_fill(cell, bg, size, alone):
     """仕切りを除き、ほしい縦横比に中央で切る。1 枚 1 絵（alone）は仕切りが無いので、ふちを削らない。"""
     box = (0, 0, cell.shape[1], cell.shape[0]) if alone else bbox(np.abs(cell - bg).max(2) > NEAR)
     if box is None:
-        return None, False, False
+        return None, False, 0
     inset = 0 if alone else max(2, round(min(box[2] - box[0], box[3] - box[1]) * 0.01))   # ふちのにじみ
     pic = Image.fromarray(cell.astype(np.uint8)).crop((box[0] + inset, box[1] + inset, box[2] - inset, box[3] - inset))
     k = min(pic.width / size[0], pic.height / size[1])
     w, h = round(size[0] * k), round(size[1] * k)
     x, y = (pic.width - w) // 2, (pic.height - h) // 2
-    return pic.crop((x, y, x + w, y + h)).resize(size, Image.LANCZOS), False, k < 1
+    return pic.crop((x, y, x + w, y + h)).resize(size, Image.LANCZOS), False, 1 / k
 
 
 def pair(text, what):
@@ -190,7 +190,7 @@ def main():
         sys.exit('NG 背景が無地でない（透明のつもりの市松模様や、ぼかしが描き込まれている）。作り直してもらう')
     ink = rgba[..., 3] > 8 if clear else np.abs(rgb - bg).max(2) > NEAR
     xs, ys = find_cuts(ink.mean(0), cols), find_cuts(ink.mean(1), rows)
-    done, bad = [], 0
+    done, bad, most = [], 0, 0
     for i, name in enumerate(names):
         r, c = divmod(i, cols)
         cell = rgb[ys[r]:ys[r + 1], xs[c]:xs[c + 1]]
@@ -199,15 +199,16 @@ def main():
                 print(f'NG {i + 1} 番目：使わないますに絵がある（並びのずれか、よけいな絵）')
                 bad += 1
             continue
-        pic, touches, small = cut_clear(rgba[ys[r]:ys[r + 1], xs[c]:xs[c + 1]], size) if clear else cut_fill(cell, bg, size, cols * rows == 1) if a.fill else cut_item(cell, bg, size, a.transparent)
+        pic, touches, grow = cut_clear(rgba[ys[r]:ys[r + 1], xs[c]:xs[c + 1]], size) if clear else cut_fill(cell, bg, size, cols * rows == 1) if a.fill else cut_item(cell, bg, size, a.transparent)
         if pic is None:
             print(f'NG {name}：ます目に絵が無い')
             bad += 1
             continue
         if touches:
             print(f'注意 {name}：絵がます目の端に届いている（はみ出し・切れを目で見る）')
-        if small:
-            print(f'注意 {name}：元の絵が {size[0]}x{size[1]} より小さく、引き伸ばした')
+        if grow > 1.15:   # これより小さい引き伸ばしは、見た目でほとんど分からない
+            print(f'注意 {name}：元の絵が小さく、{grow:.1f} 倍に引き伸ばした（ぼける）')
+        most = max(most, grow)
         done.append((name, pic))
     if bad:
         sys.exit(1)   # 並びがずれているおそれがあるので、1 つも書き出さない
@@ -228,7 +229,7 @@ def main():
             sheet.paste(pic, (x, y), pic if pic.mode == 'RGBA' else None)
             draw.text((x, y + size[1] + 6), name, fill=(0, 0, 0))
         sheet.save(a.check)
-    print(f'{len(done)} 個を {a.out} に書き出した')
+    print(f'{len(done)} 個を {a.out} に書き出した（引き伸ばしは最大 {most:.2f} 倍。1 以下なら縮めただけ）')
 
 
 main()

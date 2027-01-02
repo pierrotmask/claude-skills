@@ -1,5 +1,5 @@
 """必要な枚数と大きさから、Gemini に頼む縦横比とます目（横×縦）を決める。
-使い方：python3 plan-sheet.py <枚数> --size 幅x高さ（切り出した後に要る px） [--fill] [--max 20] [--res 2k|1k]
+使い方：python3 plan-sheet.py <枚数> --size 幅x高さ（切り出した後に要る px） [--fill] [--max 20] [--res 1k|2k]
 --fill は、ますいっぱいに描く絵（背景・場面）。付けないと、まわりに余白を取る 1 個ずつの絵。"""
 import argparse
 import sys
@@ -8,14 +8,14 @@ import sys
 SHEETS = {
     '2k': {'1:1': (2048, 2048), '4:5': (1817, 2272), '5:4': (2272, 1817), '3:4': (1752, 2336), '4:3': (2336, 1752),
            '2:3': (1664, 2496), '3:2': (2496, 1664), '9:16': (1530, 2720), '16:9': (2720, 1530)},
-    '1k': {'1:1': (1024, 1024), '3:4': (864, 1152), '4:3': (1152, 864), '2:3': (832, 1248), '3:2': (1248, 832),
+    '1k': {'1:1': (1024, 1024), '4:5': (895, 1120), '5:4': (1120, 895), '3:4': (864, 1152), '4:3': (1152, 864), '2:3': (832, 1248), '3:2': (1248, 832),
            '9:16': (756, 1344), '16:9': (1344, 756)},
 }
 
 
 def usable(sheet, cols, rows, size, fill):
     """1 ますから、ほしい縦横比で取れる大きさが、必要な大きさの何倍か。"""
-    keep = (1.0 if cols * rows == 1 else 0.94) if fill else 0.8   # 仕切りの分／まわりの余白 1 割ずつ
+    keep = (1.0 if cols * rows == 1 else 0.94) if fill else 0.7   # 仕切りの分／余白（実物の 4×5 で、ますの 7 割だった）
     return min(sheet[0] / cols * keep / size[0], sheet[1] / rows * keep / size[1])
 
 
@@ -45,7 +45,7 @@ def main():
     p.add_argument('--size', required=True)
     p.add_argument('--fill', action='store_true')
     p.add_argument('--max', type=int, default=20)
-    p.add_argument('--res', choices=SHEETS, default='2k')
+    p.add_argument('--res', choices=SHEETS, default='1k')
     a = p.parse_args()
     try:
         w, h = (int(v) for v in a.size.lower().split('x'))
