@@ -1,16 +1,12 @@
 """必要な枚数と大きさから、Gemini に頼む縦横比とます目（横×縦）を決める。
-使い方：python3 plan-sheet.py <枚数> --size 幅x高さ（切り出した後に要る px） [--fill] [--max 20] [--res 1k|2k]
+使い方：python3 plan-sheet.py <枚数> --size 幅x高さ（切り出した後に要る px） [--fill] [--max 20]
 --fill は、ますいっぱいに描く絵（背景・場面）。付けないと、まわりに余白を取る 1 個ずつの絵。"""
 import argparse
 import sys
 
-# Google の公式の表（2026 年末、SKILL.md の「出典」）。16:9 は 9:16 の縦横を入れ替えた値で、要検証
-SHEETS = {
-    '2k': {'1:1': (2048, 2048), '4:5': (1817, 2272), '5:4': (2272, 1817), '3:4': (1752, 2336), '4:3': (2336, 1752),
-           '2:3': (1664, 2496), '3:2': (2496, 1664), '9:16': (1530, 2720), '16:9': (2720, 1530)},
-    '1k': {'1:1': (1024, 1024), '4:5': (895, 1120), '5:4': (1120, 895), '3:4': (864, 1152), '4:3': (1152, 864), '2:3': (832, 1248), '3:2': (1248, 832),
-           '9:16': (756, 1344), '16:9': (1344, 756)},
-}
+# Gemini がドライブに直接保存する大きさ（1K）。Google の公式の表から。4:5 は実物の値、5:4 と 16:9 は縦横を入れ替えた値で要検証
+SHEETS = {'1:1': (1024, 1024), '4:5': (895, 1120), '5:4': (1120, 895), '3:4': (864, 1152), '4:3': (1152, 864),
+          '2:3': (832, 1248), '3:2': (1248, 832), '9:16': (756, 1344), '16:9': (1344, 756)}
 
 
 def usable(sheet, cols, rows, size, fill):
@@ -25,10 +21,10 @@ def waste(sheet, cols, rows, size):
     return max(r, 1 / r)
 
 
-def best(count, size, fill, most, res):
+def best(count, size, fill, most):
     """残りを 1 枚に最も多く入れられるます目。同じなら空きが少なく、形が合い、大きく取れる物。"""
     found = []
-    for name, sheet in SHEETS[res].items():
+    for name, sheet in SHEETS.items():
         for cols in range(1, 6):
             for rows in range(1, 7):
                 cells = cols * rows
@@ -45,7 +41,6 @@ def main():
     p.add_argument('--size', required=True)
     p.add_argument('--fill', action='store_true')
     p.add_argument('--max', type=int, default=20)
-    p.add_argument('--res', choices=SHEETS, default='1k')
     a = p.parse_args()
     try:
         w, h = (int(v) for v in a.size.lower().split('x'))
@@ -55,13 +50,14 @@ def main():
         sys.exit('枚数・大きさ・--max は 1 以上')
     left, n = a.count, 0
     while left > 0:
-        hit = best(left, (w, h), a.fill, a.max, a.res)
+        hit = best(left, (w, h), a.fill, a.max)
         if hit is None:
-            sys.exit(f'{w}x{h} は {a.res} の 1 枚絵でも足りない。大きさを見直すか、拡大・描き直しを考える')
+            most = max(usable(v, 1, 1, (w, h), a.fill) for v in SHEETS.values())
+            sys.exit(f'{w}x{h} は 1 枚 1 絵でも足りない。取れるのは約 {int(w * most)}x{int(h * most)}px（{1 / most:.1f} 倍の引き伸ばしになる）')
         name, cols, rows = hit[4:]
         put = min(left, cols * rows)
         n += 1
-        sw, sh = SHEETS[a.res][name]
+        sw, sh = SHEETS[name]
         print(f'{n} 枚目：縦横比 {name}・横 {cols} × 縦 {rows}・{put} 個（空き {cols * rows - put}）'
               f'・1 ます 約 {sw // cols}x{sh // rows}px・必要な大きさの {-hit[3]:.1f} 倍')
         left -= put
