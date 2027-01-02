@@ -1,6 +1,6 @@
 ---
 name: playbook
-description: 前に通した手順書の目次。Expo の配信、ストアに出す・土台のビルド、画面の撮影、Gemini の絵の切り出し、競合調査など、手順の決まった作業の前に見る。同じ手順を 2 回したとき、軽いモデルに量産を任せる手順書（師弟システム）を書くとき、「手順書にして」「前と同じやり方で」「playbook」でも使う。
+description: 前に通した手順書の目次。Expo の配信、ストアに出す・土台のビルド、画面の撮影、競合調査など、手順の決まった作業の前に見る。同じ手順を 2 回したとき、軽いモデルに量産を任せる手順書（師弟システム）を書くとき、「手順書にして」「前と同じやり方で」「playbook」でも使う。
 ---
 
 # 手順書を使う・育てる
@@ -12,7 +12,6 @@ description: 前に通した手順書の目次。Expo の配信、ストアに�
 | Expo アプリの、貯めた変更をまとめて配信する | [`expo-release.md`](expo-release.md) |
 | Expo アプリの画面を撮って、崩れとエラーを見る | [`expo-screens.md`](expo-screens.md)（道具 `shoot.cjs`） |
 | アプリをパソコンの Android エミュレーターで確かめる（保存・知らせ・許可・キーボードなど、Web 版で見られない所） | [`emulator.md`](emulator.md) |
-| Gemini で絵をまとめて作り、切り出してアプリに入れる | [`picture-sheet.md`](picture-sheet.md)（道具 `cut-sheet.py`） |
 | Expo アプリをストアに出す・土台を作り直す・署名・つまずいた所 | リポジトリ `pierrotmask/app-release-playbook`（非公開）の `README.md`。先頭の「済んでいること」から読む |
 | 利用者が渡す画面で競合を調べる | リポジトリ `pierrotmask/010-lift-canvas-native`（非公開）の `docs/competitors/README.md` の決まりと形 |
 

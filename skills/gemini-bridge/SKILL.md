@@ -1,6 +1,6 @@
 ---
 name: gemini-bridge
-description: Gemini との連携。無料枠の API（短い文章）か、Google ドライブ経由（画像・動画・音声・NotebookLM）かを選んで実行する。「Gemini にも聞いて」「Gemini に点検させて」「Gemini で画像を作りたい」「NotebookLM に渡して」「ドライブの Gemini の成果物を使って」で使う。Gemini の話が出ていない作業では使わない。
+description: Gemini との連携。無料枠の API（短い文章）か、Google ドライブ経由（画像・動画・音声・NotebookLM）かを選んで実行する。「Gemini にも聞いて」「Gemini に点検させて」「NotebookLM に渡して」「ドライブの Gemini の成果物を使って」で使う。画像の指示文は gemini-image-prompt。Gemini の話が出ていない作業では使わない。
 ---
 
 # Gemini との連携（API とドライブの使い分け）
@@ -66,7 +66,7 @@ description: Gemini との連携。無料枠の API（短い文章）か、Googl
 Claude は Gemini アプリや NotebookLM を操作できない。渡すところと受け取るところを受け持つ。
 
 ### 渡す
-1. 貼るだけで使える指示文を作る。画像なら用途・縦横比・画風・入れる文字・避けることを書く
+1. 貼るだけで使える指示文を作る。画像は `gemini-image-prompt` に従って書く
 2. 短い指示文は**チャットのコードブロックで渡す**（ドライブに置かない）。長い資料や NotebookLM に読ませる資料だけ、ドライブに Google ドキュメントで作る。名前は `G依頼_<件名>_<日付>`
 3. 利用者に、次の3つだけを伝える
    - どこで使うか（画像・文章は Gemini、動画は Flow、資料の要約や音声は NotebookLM）
